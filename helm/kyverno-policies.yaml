@@ -1,0 +1,429 @@
+# Core services
+
+
+.pvtransferpod: &pvtransferpod
+  kinds:
+    - Pod
+  names:
+    - pvtransferpod
+
+.audiobooks: &audiobooks
+  kinds:
+    - Deployment
+    - Pod
+  namespace:
+    - audiobooks
+  names:
+    - audiobooks
+    - audiobooks-*
+
+.books: &books
+  kinds:
+    - Deployment
+    - Pod
+  namespace:
+    - books
+  names:
+    - books
+    - books-*
+
+.cert-manager: &cert-manager
+  kinds:
+    - Pod
+  namespace:
+    - cert-manager
+  names:
+    - cert-manager-*-*
+    - cert-manager-cainjector-*-*
+    - cert-manager-webhook-*-*
+
+
+.cloudflare: &cloudflare
+  kinds:
+    - Pod
+  namespace:
+    - cloudflare
+  names:
+    - cloudflare-tunnel-*
+
+.comics: &comics
+  kinds:
+    - Deployment
+    - Pod
+  namespace:
+    - comics
+  names:
+    - comics
+    - comics-*
+
+.core-dns: &core-dns
+  kinds:
+    - Deployment
+    - Pod
+    - ReplicaSet
+  namespace:
+    - kube-system
+  names:
+    - coredns
+    - coredns-*
+
+
+.homepage: &homepage
+  kinds:
+    - Pod
+  namespace:
+    - homepage
+  names:
+    - homepage-*-*
+
+.immich: &immich
+  kinds:
+    - Pod
+  namespace:
+    - photos
+  names:
+    - immich-*
+
+.k3s-system: &k3s-system
+  kinds:
+    - DaemonSet
+    - Pod
+  namespace:
+    - kube-system
+  names:
+    - local-path-provisioner-*
+    - metrics-server-*
+    - svclb-*
+    - helper-pod-create-pvc-*-*-*-*-*
+    - helper-pod-delete-pvc-*-*-*-*-*
+    - helm-install-*
+
+.kyverno: &kyverno
+  kinds:
+    - Pod
+  namespace:
+    - kyverno
+  names:
+    - kyverno-admission-controller-*-*
+    - kyverno-background-controller-*-*
+    - kyverno-cleanup-admission-reports-*-*
+    - kyverno-cleanup-cluster-admission-reports-*-*
+    - kyverno-cleanup-controller-*-*
+    - kyverno-reports-controller-*-*
+    - kyverno-cleanup-cluster-ephemeral-reports-*
+    - kyverno-cleanup-ephemeral-reports-*
+    - kyverno-cleanup-update-requests-*
+
+
+
+.pihole: &pihole
+  kinds:
+    - Deployment
+    - Pod
+    - ReplicaSet
+  namespace:
+    - dns
+  names:
+    - pihole
+    - pihole-*
+
+.prometheus: &prometheus
+  kinds:
+    - Job
+    - Pod
+  namespace:
+    - monitoring
+  names:
+    - loki-*
+    - loki-promtail-*
+    - monitoring-*
+
+.storage: &storage
+  kinds:
+    - Deployment
+    - Pod
+  namespace:
+    - storage
+    - default
+  names:
+    - csi-*
+    - discover-proc-*
+    - engine-image-*
+    - instance-manager-*
+    - longhorn-*
+    - share-manager-*
+    - monthly-backup-*
+    - monthly-trim-*
+
+.speedtest: &speedtest
+  kinds:
+    - Deployment
+    - Pod
+  namespace:
+    - speedtest
+  names:
+    - speedtest
+    - speedtest-*
+
+.traefik: &traefik
+  kinds:
+    - Pod
+  namespace:
+    - kube-system
+  names:
+    - traefik-*-*
+    - helm-install-traefik-crd-*
+
+
+
+# For more info https://kyverno.io/policies/pod-security.
+podSecurityStandard: restricted
+podSecuritySeverity: high
+
+includeOtherPolicies:
+  - require-non-root-groups
+
+validationFailureAction: Enforce
+
+# Override the defined `validationFailureAction` with an individual validationFailureAction for individual Policies.
+# validationFailureActionByPolicy:
+#   # Baseline
+#   disallow-capabilities: Enforce
+#   disallow-host-namespaces: Enforce
+#   disallow-host-path: Enforce
+#   disallow-host-ports: Enforce
+#   disallow-host-process: Enforce
+#   disallow-privileged-containers: Enforce
+#   disallow-proc-mount: Enforce
+#   disallow-selinux: Enforce
+#   restrict-apparmor-profiles: Enforce
+#   restrict-seccomp: Enforce
+#   restrict-sysctls: Enforce
+#   # restricted
+#   disallow-capabilities-strict: Enforce
+#   disallow-privilege-escalation: Enforce
+#   require-run-as-non-root-user: Enforce
+#   require-run-as-nonroot: Enforce
+#   restrict-seccomp-strict: Enforce
+#   restrict-volume-types: Enforce
+#   # other
+#   require-non-root-groups: Enforce
+
+# -- Exclude resources from individual policies.
+# Run:
+# terraform apply
+# kubectl get clusterpolicies -o yaml > policy.yaml
+# kyverno apply policy.yaml --cluster --policy-report > applied.yaml
+#
+# applied.yaml will contain a list of policy failures for current resources.  Recommend putting the rule you're changing
+# into audit mode above.
+
+policyExclude:
+  disallow-capabilities:
+    any:
+      - resources:
+          *k3s-system
+      - resources:
+          *pihole
+      - resources:
+          *storage
+
+  disallow-capabilities-strict:
+    # https://docs.docker.com/engine/reference/run/#runtime-privilege-and-linux-capabilities
+    any:
+      - resources:
+          *books
+      - resources:
+          *comics
+      - resources:
+          *core-dns
+      - resources:
+          *homepage
+      - resources:
+          *immich
+      - resources:
+          *k3s-system
+      - resources:
+          *pihole
+      - resources:
+          *prometheus
+      - resources:
+          *storage
+      - resources:
+          *speedtest
+      - resources:
+          *pvtransferpod
+
+  disallow-host-namespaces:
+    any:
+      - resources:
+          *prometheus
+      - resources:
+          *storage
+
+  disallow-host-path:
+    any:
+      - resources:
+          *audiobooks
+      - resources:
+          *books
+      - resources:
+          *comics
+      - resources:
+          *k3s-system
+      - resources:
+          *pihole
+      - resources:
+          *prometheus
+      - resources:
+          *speedtest
+      - resources:
+          *storage
+      - resources:
+          *pvtransferpod
+
+  disallow-host-ports:
+    any:
+      - resources:
+          *k3s-system
+      - resources:
+          *prometheus
+
+  disallow-host-process:
+    any:
+
+  disallow-privilege-escalation:
+    any:
+      - resources:
+          *k3s-system
+      - resources:
+          *pihole
+      - resources:
+          *prometheus
+      - resources:
+          *storage
+
+  disallow-privileged-containers:
+    any:
+      - resources:
+          *storage
+
+  disallow-selinux:
+    any:
+
+  require-non-root-groups:
+    any:
+      - resources:
+          *books
+      - resources:
+          *comics
+      - resources:
+          *core-dns
+      - resources:
+          *cert-manager
+      - resources:
+          *cloudflare
+      - resources:
+          *homepage
+      - resources:
+          *immich
+      - resources:
+          *k3s-system
+      - resources:
+          *kyverno
+      - resources:
+          *pihole
+      - resources:
+          *prometheus
+      - resources:
+          *speedtest
+      - resources:
+          *storage
+      - resources:
+          *traefik
+      - resources:
+          *pvtransferpod
+
+  require-run-as-non-root-user:
+    any:
+      - resources:
+          *prometheus
+      - resources:
+          *storage
+
+  require-run-as-nonroot:
+    any:
+      - resources:
+          *books
+      - resources:
+          *cert-manager
+      - resources:
+          *comics
+      - resources:
+          *core-dns
+      - resources:
+          *homepage
+      - resources:
+          *immich
+      - resources:
+          *k3s-system
+      - resources:
+          *pihole
+      - resources:
+          *prometheus
+      - resources:
+          *speedtest
+      - resources:
+          *storage
+      - resources:
+          *pvtransferpod
+
+  restrict-apparmor-profiles:
+    any:
+
+  restrict-seccomp-strict:
+    any:
+      - resources:
+          *core-dns
+      - resources:
+          *cloudflare
+      - resources:
+          *k3s-system
+      - resources:
+          *pihole
+      - resources:
+          *prometheus
+      - resources:
+          *storage
+      - resources:
+          *traefik
+
+  restrict-sysctls:
+    any:
+      - resources:
+          *core-dns
+      - resources:
+          *k3s-system
+      - resources:
+          *traefik
+
+  restrict-volume-types:
+    any:
+      - resources:
+          *audiobooks
+      - resources:
+          *books
+      - resources:
+          *comics
+      - resources:
+          *k3s-system
+      - resources:
+          *pihole
+      - resources:
+          *prometheus
+      - resources:
+          *speedtest
+      - resources:
+          *storage
+      - resources:
+          *pvtransferpod

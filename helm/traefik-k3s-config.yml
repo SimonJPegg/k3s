@@ -1,0 +1,25 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    dashboard:
+      enabled: true
+    # Enable the Traefik API (required for dashboard)
+    api:
+      dashboard: true
+      insecure: false  # Never use insecure mode in production
+    logs:
+      general:
+        level: ERROR
+      access:
+        enabled: false
+    metrics:
+      prometheus:
+        enabled: true
+    additionalArguments:
+      - "--entryPoints.web.transport.respondingTimeouts.readTimeout=0"
+      - "--entryPoints.web.transport.respondingTimeouts.writeTimeout=0"
+      - "--entryPoints.web.transport.respondingTimeouts.idleTimeout=0"

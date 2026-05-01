@@ -1,0 +1,608 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-logs-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    k8s-sidecar-target-directory: "dashboards/logs"
+data:
+  host-activity.json: |-
+    {
+      "annotations": {
+        "list": [
+          {
+            "builtIn": 1,
+            "datasource": {
+              "type": "grafana",
+              "uid": "-- Grafana --"
+            },
+            "enable": true,
+            "hide": true,
+            "iconColor": "rgba(0, 211, 255, 1)",
+            "name": "Annotations & Alerts",
+            "type": "dashboard"
+          }
+        ]
+      },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 0,
+      "links": [],
+      "panels": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "footer": {
+                  "reducers": []
+                },
+                "hideFrom": {
+                  "viz": false
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 0
+          },
+          "id": 1,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "desc": true,
+                "displayName": "ssh_user (count)"
+              }
+            ]
+          },
+          "pluginVersion": "12.4.1",
+          "targets": [
+            {
+              "direction": "backward",
+              "editorMode": "code",
+              "expr": "{job=\"journal\", host_name=~\"$host\"} |= \"Accepted publickey\"",
+              "queryType": "range",
+              "refId": "A"
+            }
+          ],
+          "title": "SSH Logins by User",
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "delimiter": ",",
+                "replace": true,
+                "source": "labels"
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "host_name": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "ssh_ip": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "ssh_user": {
+                    "aggregations": [
+                      "count"
+                    ],
+                    "operation": "groupby"
+                  }
+                }
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "footer": {
+                  "reducers": []
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 24,
+            "x": 0,
+            "y": 9
+          },
+          "id": 2,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true
+          },
+          "pluginVersion": "12.4.1",
+          "targets": [
+            {
+              "direction": "backward",
+              "editorMode": "builder",
+              "expr": "{job=\"journal\", host_name=~\"$host\"} |= `Accepted publickey` | regexp `Accepted publickey for (?P<ssh_user>\\\\w+) from (?P<ssh_ip>[0-9\\\\.]+)`",
+              "queryType": "range",
+              "refId": "B"
+            }
+          ],
+          "title": "Top SSH Source IPs",
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "replace": true,
+                "source": "labels"
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "ssh_ip": {
+                    "aggregations": [
+                      "count"
+                    ],
+                    "operation": "groupby"
+                  },
+                  "ssh_user": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  }
+                }
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "footer": {
+                  "reducers": []
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 24,
+            "x": 0,
+            "y": 15
+          },
+          "id": 3,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "desc": true,
+                "displayName": "sudo_user (count)"
+              }
+            ]
+          },
+          "pluginVersion": "12.4.1",
+          "targets": [
+            {
+              "direction": "backward",
+              "editorMode": "builder",
+              "expr": "{job=\"journal\", host_name=~\"$host\"} |= `COMMAND=` | regexp `(?P<sudo_user>\\w+).+USER=(?P<sudo_as>\\w+).+COMMAND=(?P<sudo_cmd>.+)`",
+              "queryType": "range",
+              "refId": "C"
+            }
+          ],
+          "title": "SUDO Commands by User",
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "replace": true,
+                "source": "labels"
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "host_name": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "sudo_cmd": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "sudo_user": {
+                    "aggregations": [
+                      "count"
+                    ],
+                    "operation": "groupby"
+                  }
+                }
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "footer": {
+                  "reducers": []
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 24,
+            "x": 0,
+            "y": 27
+          },
+          "id": 4,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "desc": true,
+                "displayName": "ufw_dpt (count)"
+              }
+            ]
+          },
+          "pluginVersion": "12.4.1",
+          "targets": [
+            {
+              "direction": "backward",
+              "editorMode": "builder",
+              "expr": "{job=\"journal\", host_name=~\"$host\"} |= `[UFW BLOCK]` | regexp `\\[UFW BLOCK\\].+SRC=(?P<ufw_src>[^ ]+).+DST=(?P<ufw_dst>[^ ]+).+PROTO=(?P<ufw_proto>\\w+).+SPT=(?P<ufw_spt>\\d+).+DPT=(?P<ufw_dpt>\\d+)`",
+              "queryType": "range",
+              "refId": "D"
+            }
+          ],
+          "title": "UFW Blocks",
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "replace": true,
+                "source": "labels"
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "host_name": {
+                    "aggregations": []
+                  },
+                  "ufw_dpt": {
+                    "aggregations": [
+                      "count"
+                    ],
+                    "operation": "groupby"
+                  },
+                  "ufw_dst": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "ufw_src": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  }
+                }
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "footer": {
+                  "reducers": []
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "syslog_identifier"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 311
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 24,
+            "x": 0,
+            "y": 39
+          },
+          "id": 5,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "desc": true,
+                "displayName": "syslog_identifier (count)"
+              }
+            ]
+          },
+          "pluginVersion": "12.4.1",
+          "targets": [
+            {
+              "direction": "backward",
+              "editorMode": "code",
+              "expr": "{job=\"journal\", host_name=~\"$host\"}",
+              "queryType": "range",
+              "refId": "E"
+            }
+          ],
+          "title": "Noisy systemd Units",
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "delimiter": ",",
+                "keepTime": false,
+                "replace": true,
+                "source": "labels"
+              }
+            },
+            {
+              "id": "filterByValue",
+              "options": {
+                "filters": [
+                  {
+                    "config": {
+                      "id": "isNotNull",
+                      "options": {}
+                    },
+                    "fieldName": "unit"
+                  }
+                ],
+                "match": "any",
+                "type": "include"
+              }
+            },
+            {
+              "id": "filterByValue",
+              "options": {
+                "filters": [
+                  {
+                    "config": {
+                      "id": "notEqual",
+                      "options": {
+                        "value": "error"
+                      }
+                    },
+                    "fieldName": "level"
+                  },
+                  {
+                    "config": {
+                      "id": "notEqual",
+                      "options": {
+                        "value": "warning"
+                      }
+                    },
+                    "fieldName": "level"
+                  }
+                ],
+                "match": "all",
+                "type": "exclude"
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "detected_level": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "host_name": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  },
+                  "service_name": {
+                    "aggregations": []
+                  },
+                  "syslog_identifier": {
+                    "aggregations": [
+                      "count"
+                    ],
+                    "operation": "groupby"
+                  },
+                  "unit": {
+                    "aggregations": [],
+                    "operation": "groupby"
+                  }
+                }
+              }
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "preload": false,
+      "schemaVersion": 42,
+      "tags": ["hosts", "logs"],
+      "templating": {
+        "list": [
+          {
+            "allValue": ".*",
+            "current": {
+              "text": "All",
+              "value": [
+                "$__all"
+              ]
+            },
+            "datasource": {
+              "type": "loki",
+              "uid": "P8E80F9AEF21F6940"
+            },
+            "includeAll": true,
+            "label": "Host",
+            "multi": true,
+            "name": "host",
+            "options": [],
+            "query": "label_values(host_name)",
+            "refresh": 1,
+            "regexApplyTo": "value",
+            "type": "query"
+          }
+        ]
+      },
+      "time": {
+        "from": "now-3h",
+        "to": "now"
+      },
+      "timepicker": {},
+      "timezone": "browser",
+      "title": "K3s / Host activity",
+      "uid": "adktk5z",
+      "version": 12,
+      "weekStart": ""
+    }

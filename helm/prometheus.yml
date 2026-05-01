@@ -1,0 +1,238 @@
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    replicas: 2
+    resources:
+      requests:
+        memory: 64Mi
+        cpu: 50m
+      limits:
+        memory: 128Mi
+        cpu: 100m
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - alerts.undernet.antipathy.org
+    tls:
+      - secretName: alerts-tls
+        hosts:
+          - alerts.undernet.antipathy.org
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+      traefik.ingress.kubernetes.io/router.tls.options: default-mtls@kubernetescrd
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ['alertname', 'job']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 3h
+      receiver: 'discord-notifications'
+      routes:
+        # 1. Match the Watchdog alert and send it to 'null'
+        - matchers:
+            - alertname = "Watchdog"
+          receiver: 'null'
+        - receiver: 'discord-notifications'
+          continue: true
+    receivers:
+      - name: 'null'
+        webhook_configs: []
+      - name: 'discord-notifications'
+        discord_configs:
+          - send_resolved: true
+            # webhook_url lives in prometheus-private.yml (not committed to git).
+            webhook_url: https://discord.com/api/webhooks/REDACTED
+nodeExporter:
+  enabled: true
+  resources:
+    requests:
+      memory: 32Mi
+      cpu: 50m
+    limits:
+      memory: 64Mi
+      cpu: 100m
+kubeStateMetrics:
+  enabled: true
+  resources:
+    requests:
+      memory: 64Mi
+      cpu: 50m
+    limits:
+      memory: 128Mi
+      cpu: 100m
+# Disable etcd monitoring. https://github.com/cablespaghetti/k3s-monitoring/
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeletService:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # look for any service monitor
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector: {}
+    # look for any pod monitor
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelector: {}
+    podMonitorNamespaceSelector: {}
+    retention: 30d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: longhorn
+          resources:
+            requests:
+              storage: 20Gi
+    additionalScrapeConfigs:
+      # Targets live in prometheus-private.yml (not committed to git).
+      - job_name: 'kube-etcd-static'
+        metrics_path: /metrics
+        scheme: http
+        static_configs:
+          - targets:
+              - 'REDACTED:2381'
+            labels:
+              job: kube-etcd
+              k8s-app: etcd
+  rbac:
+    create: true
+    # This is key: it ensures the RoleBinding is a ClusterRoleBinding
+  serviceAccount:
+    create: true
+    name: "" # Let it use the default generated name
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - prometheus.undernet.antipathy.org
+    tls:
+      - secretName: prometheus-tls
+        hosts:
+          - prometheus.undernet.antipathy.org
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+      traefik.ingress.kubernetes.io/router.tls.options: default-mtls@kubernetescrd
+      
+grafana:
+  plugins:
+    - grafana-piechart-panel
+  enabled: true
+  persistence:
+    enabled: true
+    storageClassName: longhorn
+    size: 20Gi
+  grafana.ini:
+    users:
+      viewers_can_edit: false
+    auth:
+      disable_login_form: false
+      disable_signout_menu: false
+    auth.anonymous:
+      enabled: false
+    auth.basic:
+      enabled: true
+    default_home_dashboard_path: /tmp/dashboards/dashboards/logs/cluster-overview.json
+  sidecar:
+    datasources:
+      enabled: true
+      defaultDatasource: true
+      alertmanager:
+        enabled: true
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: monitoring
+    alerts:
+      enabled: true
+      label: grafana_alert
+      labelValue: "1"
+      searchNamespace: monitoring
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Loki
+          type: loki
+          access: proxy
+          url: http://loki-gateway.monitoring.svc.cluster.local/
+          isDefault: false
+          editable: true
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+    hosts:
+      - grafana.undernet.antipathy.org
+    path: /
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.undernet.antipathy.org
+
+
+prometheusOperator:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - raziel.undernet.antipathy.org
+                - vimes.undernet.antipathy.org
+
+# Alert manager
+defaultRules:
+  create: true
+  rules:
+    alertmanager: true
+    configReloaders: true
+    etcd: false
+    general: true
+    k8sContainerCpuUsageSecondsTotal: true
+    k8sContainerMemoryCache: true
+    k8sContainerMemoryRss: true
+    k8sContainerMemorySwap: true
+    k8sContainerMemoryWorkingSetBytes: true
+    k8sContainerResource: true
+    k8sPodOwner: true
+    kubeApiserverAvailability: true
+    kubeApiserverBurnrate: true
+    kubeApiserverHistogram: true
+    kubeApiserverSlos: true
+    kubeControllerManager: false
+    kubelet: true
+    kubePrometheusGeneral: true
+    kubePrometheusNodeRecording: true
+    kubeProxy: false
+    kubernetesApps: true
+    kubernetesResources: true
+    kubernetesStorage: true
+    kubernetesSystem: false
+    kubeScheduler: false
+    kubeSchedulerAlerting: true
+    kubeSchedulerRecording: true
+    kubeStateMetrics: true
+    network: true
+    node: true
+    nodeExporterAlerting: true
+    nodeExporterRecording: true
+    prometheus: true
+    prometheusOperator: true
+    windows: true

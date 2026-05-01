@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: books
+  namespace: books
+  labels:
+    app: books
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: books
+  template:
+    metadata:
+      labels:
+        app: books
+    spec:
+      restartPolicy: Always
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: books
+          image: lscr.io/linuxserver/calibre-web:latest
+          ports:
+            - name: books
+              containerPort: 8083
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: Europe/Dublin
+            - name: DOCKER_MODS
+              value: linuxserver/mods:universal-calibre
+            - name: OAUTHLIB_RELAX_TOKEN_SCOPE
+              value: "1"
+          resources:
+            limits:
+              cpu: "0.5"
+              memory: 300Mi
+            requests:
+              cpu: "0.5"
+              memory: 300Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: books-books
+              mountPath: /books
+            - name: books-config
+              mountPath: /config
+      volumes:
+        - name: books-books
+          persistentVolumeClaim:
+            claimName: books-books
+        - name: books-config
+          persistentVolumeClaim:
+            claimName: books-config
+      imagePullSecrets: []
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: books
+  namespace: books
+  labels:
+    app: books
+spec:
+  type: ClusterIP
+  selector:
+    app: books
+  ports:
+    - name: books
+      port: 80
+      targetPort: 8083
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: books
+  namespace: books
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: books.undernet.antipathy.org
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: books
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - books.undernet.antipathy.org
+      secretName: books-tls

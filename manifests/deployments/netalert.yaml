@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netalertx
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: netalertx
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: netalertx
+    spec:
+      hostNetwork: true
+      containers:
+        - name: netalertx
+          image: jokobsk/netalertx:latest
+          ports:
+            - containerPort: 3001
+          securityContext:
+            allowPrivilegeEscalation: true
+            runAsNonRoot: false
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: TZ
+              value: Europe/Dublin
+            - name: HOST_USER_ID
+              value: "1000"
+            - name: HOST_USER_GID
+              value: "1000"
+            - name: PORT
+              value: "3001"
+          volumeMounts:
+            - name: netalert-config
+              mountPath: /app/config
+            - name: netalert-db
+              mountPath: /app/db
+      volumes:
+        - name: netalert-config
+          persistentVolumeClaim:
+            claimName: netalert-config
+        - name: netalert-db
+          persistentVolumeClaim:
+            claimName: netalert-db
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - titus.undernet.antipathy.org

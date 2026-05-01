@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: comics
+  namespace: comics
+  labels:
+    app: comics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: comics
+  template:
+    metadata:
+      labels:
+        app: comics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: kavita
+          image: lscr.io/linuxserver/kavita:latest
+          ports:
+            - name: http
+              containerPort: 5000
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+
+          env:
+            - name: TZ
+              value: Europe/Dublin
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+
+          volumeMounts:
+            - name: comics-data
+              mountPath: /comics
+            - name: comics-config
+              mountPath: /config
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5000
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 20
+            periodSeconds: 60
+
+          startupProbe:
+            httpGet:
+              path: /
+              port: 5000
+            failureThreshold: 30
+            periodSeconds: 10
+
+          resources:
+            limits:
+              cpu: "0.5"
+              memory: 300Mi
+            requests:
+              cpu: "0.5"
+              memory: 300Mi
+
+      volumes:
+        - name: comics-data
+          persistentVolumeClaim:
+            claimName: comics-data
+        - name: comics-config
+          persistentVolumeClaim:
+            claimName: comics-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: comics
+  namespace: comics
+spec:
+  type: ClusterIP
+  selector:
+    app: comics
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: comics
+  namespace: comics
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: comics.undernet.antipathy.org
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: comics
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - comics.undernet.antipathy.org
+      secretName: comics-tls

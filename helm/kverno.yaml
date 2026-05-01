@@ -1,0 +1,59 @@
+---
+config:
+  enableDefaultRegistryMutation: false
+
+  webhooks:
+    # Exclude namespaces
+    namespaceSelector:
+      matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: NotIn
+        values:
+          - cert-manager
+          - kube-system
+          - kyverno
+
+    # # Exclude objects
+    # - objectSelector:
+    #     matchExpressions:
+    #     - key: webhooks.kyverno.io/exclude
+    #       operator: DoesNotExist
+
+  resourceFiltersExcludeNamespaces:
+    - cert-manager
+    - kube-system
+    - kyverno
+
+
+admissionController:
+  replicas: 2
+  metricsService:
+    create: true
+
+backgroundController:
+  replicas: 2
+  metricsService:
+    create: true
+
+cleanupController:
+  enabled: false
+
+reportsController:
+  enabled: false
+
+
+cleanupJobs:
+  admissionReports:
+    enabled: false
+  clusterAdmissionReports:
+    enabled: false
+  clusterEphemeralReports:
+    enabled: false
+  ephemeralReports:
+    enabled: false
+  updateRequests:
+    enabled: false
+
+
+
+

@@ -1,0 +1,65 @@
+---
+minecraft-bedrock:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: kubernetes.io/hostname
+            operator: In
+            values:
+            - raziel.undernet.antipathy.org
+image:
+  pullPolicy: Always
+minecraftServer:
+  cheats: false
+  defaultPermission: member
+  difficulty: easy
+  emitServerTelemetry: true
+  enableLanVisibility: true
+  enableSSH: false
+  eula: true
+  gameMode: survival
+  levelName: SurvivalWorld
+  levelSeed: "-6538881557616133407"
+  levelType: DEFAULT
+  loadBalancerIP: 
+  maxPlayers: 10
+  maxThreads: 8
+  members: 
+  onlineMode: false
+  # ops XUIDs live in minecraft-private.yml (not committed to git).
+  ops: 'REDACTED'
+  playerIdleTimeout: 60
+  serverName: Undernet
+  serverPort: 19132
+  serviceType: LoadBalancer
+  texturepackRequired: false
+  tickDistance: 6
+  version: LATEST
+  viewDistance: 10
+  visitors: 
+  whitelist: 
+  whitelistUsers: 
+persistence:
+  dataDir:
+    enabled: true
+    existingClaim: minecraft-data
+podSecurityContext:
+  fsGroup: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  runAsUser: 1000
+  seccompProfile:
+    type: RuntimeDefault
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+restoreMode: false
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: true

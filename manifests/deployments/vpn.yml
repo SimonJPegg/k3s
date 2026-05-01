@@ -1,0 +1,94 @@
+# WireGuard secret lives in vpn-private.yml (not committed to git).
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transmission-vpn
+  namespace: torrents
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: transmission
+  template:
+    metadata:
+      labels:
+        app: transmission
+    spec:
+      tolerations:
+        - key: "VPNOnly"
+          operator: "Equal"
+          value: "true"
+          effect: "NoSchedule"
+      containers:
+        # --- GLUETUN SIDE-CAR ---
+        - name: gluetun
+          image: qmcgaw/gluetun
+          securityContext:
+            capabilities:
+              add: ["NET_ADMIN"]
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: "mullvad"
+            - name: VPN_TYPE
+              value: "wireguard"
+            - name: FIREWALL
+              value: "off"
+            - name: DNS_UPDATE
+              value: "yes"
+            - name: FIREWALL_OUTBOUND_SUBNETS
+              value: "10.42.0.0/16,10.43.0.0/16,REDACTED"
+          volumeMounts:
+            - name: tun-device
+              mountPath: /dev/net/tun
+            - name: vpn-config
+              mountPath: /gluetun/wireguard/wg0.conf
+              subPath: wg0.conf
+          livenessProbe:
+            exec:
+              command: ["wget", "-qO-", "https://ipinfo.io/ip"]
+            initialDelaySeconds: 15
+            periodSeconds: 30
+
+        # --- TRANSMISSION ---
+        - name: transmission
+          image: lscr.io/linuxserver/transmission:latest
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: "Europe/London"
+            - name: TRANSMISSION_DOWNLOAD_DIR
+              value: "/downloads/complete"
+            - name: TRANSMISSION_INCOMPLETE_DIR
+              value: "/downloads/incomplete"
+            - name: TRANSMISSION_INCOMPLETE_DIR_ENABLED
+              value: "true"
+          volumeMounts:
+            - name: transmission-config-vol
+              mountPath: /config
+            - name: storage-vol
+              mountPath: /downloads
+            # Using a subpath in the data PVC for the watch folder
+            - name: storage-vol
+              mountPath: /watch
+              subPath: watch 
+
+      volumes:
+        # TUN device is a host requirement for VPNs
+        - name: tun-device
+          hostPath:
+            path: /dev/net/tun
+        # VPN Config from Secret
+        - name: vpn-config
+          secret:
+            secretName: gluetun-wireguard-config
+        # Longhorn Volumes
+        - name: transmission-config-vol
+          persistentVolumeClaim:
+            claimName: transmission-config
+        - name: storage-vol
+          persistentVolumeClaim:
+            claimName: transmission-data

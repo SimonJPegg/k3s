@@ -1,0 +1,35 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pihole-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: pihole-status
+      rules:
+        - alert: PiholeDown
+          expr: pihole_status{namespace="dns"} < 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "PiHole is down"
+            description: "Pihole has been down for 5 mins"
+        - alert: PiholeHighBlockedQueries
+          expr: rate(pihole_queries_blocked_total[1m]) > 1000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "PiHole High Blocked Queries"
+            description: "The number of blocked DNS queries per second is too high."
+        - alert: PiholeLowDiskSpace
+          expr: node_filesystem_free_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} * 100 < 20
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "PiHole Low Disk Space"
+            description: "Disk space on PiHole is running low."

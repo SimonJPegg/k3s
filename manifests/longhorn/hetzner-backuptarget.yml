@@ -1,0 +1,2 @@
+# Backup target config lives in hetzner-backuptarget-private.yml (not committed to git).
+# Contains the Hetzner storage box URL and credential secret reference.

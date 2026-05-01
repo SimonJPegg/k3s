@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: speedtest-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: speedtest 
+  namespaceSelector:
+    matchNames:
+      - speedtest
+  endpoints:
+  - port: http  
+    path: /prometheus
+    interval: 120m

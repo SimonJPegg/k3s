@@ -1,0 +1,123 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audiobooks
+  namespace: audiobooks
+  labels:
+    app: audiobooks
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: audiobooks
+  template:
+    metadata:
+      labels:
+        app: audiobooks
+    spec:
+      restartPolicy: Always
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: audiobooks
+          image: ghcr.io/advplyr/audiobookshelf:latest
+          ports:
+            - name: audiobooks
+              containerPort: 80
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+              scheme: HTTP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+              scheme: HTTP
+            initialDelaySeconds: 20
+            periodSeconds: 60
+          startupProbe:
+            httpGet:
+              path: /
+              port: 80
+          volumeMounts:
+            - name: audiobooks-books
+              mountPath: /audiobooks
+            - name: audiobooks-podcasts
+              mountPath: /podcasts
+            - name: audiobooks-metadata
+              mountPath: /metadata
+            - name: audiobooks-db
+              mountPath: /config
+      volumes:
+        - name: audiobooks-books
+          persistentVolumeClaim:
+            claimName: audiobooks-books
+        - name: audiobooks-podcasts
+          persistentVolumeClaim:
+            claimName: audiobooks-podcasts
+        - name: audiobooks-metadata
+          persistentVolumeClaim:
+            claimName: audiobooks-metadata
+        - name: audiobooks-db
+          persistentVolumeClaim:
+            claimName: audiobooks-db
+      imagePullSecrets: []
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audiobooks
+  namespace: audiobooks
+  labels:
+    app: audiobooks
+  annotations: {}
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 80
+      name: audiobooks
+  selector:
+    app: audiobooks
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: audiobooks
+  namespace: audiobooks
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: audiobooks.undernet.antipathy.org
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: audiobooks
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - audiobooks.undernet.antipathy.org
+      secretName: audiobooks-tls

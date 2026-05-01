@@ -1,0 +1,182 @@
+## This chart relies on the common library chart from bjw-s
+## You can find it at https://github.com/bjw-s-labs/helm-charts/tree/common-4.3.0/charts/library/common
+## Refer there for more detail about the supported values
+
+# These entries are shared between all the Immich components
+
+controllers:
+  main:
+    containers:
+      main:
+        image:
+          tag: v2.7.2
+        env:
+          REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
+          IMMICH_MACHINE_LEARNING_URL: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
+          DB_HOSTNAME:
+            valueFrom:
+              secretKeyRef:
+                name: immichdb-cluster-app
+                key: host
+          DB_USERNAME:
+            valueFrom:
+              secretKeyRef:
+                name: immichdb-cluster-app
+                key: user
+          DB_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: immichdb-cluster-app
+                key: password
+          DB_DATABASE_NAME:
+            valueFrom:
+              secretKeyRef:
+                name: immichdb-cluster-app
+                key: dbname
+
+immich:
+  metrics:
+    # Enabling this will create the service monitors needed to monitor immich with the prometheus operator
+    enabled: true
+  persistence:
+    library:
+      existingClaim: photos-data
+  # configuration is immich-config.json converted to yaml
+  # ref: https://immich.app/docs/install/config-file/
+  #
+  configuration: 
+    trash:
+      enabled: true
+      days: 30
+    storageTemplate:
+      enabled: true
+      template: "{{y}}/{{MM}}/{{dd}}/{{filename}}"
+    library:
+      scan:
+        cronExpression: "0 0 * * *"
+        enabled: true
+      watch:
+        enabled: true
+     
+# Dependencies
+
+valkey:
+  enabled: true
+  defaultPodOptions:
+    securityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - vimes.undernet.antipathy.org
+                  - raziel.undernet.antipathy.org
+  controllers:
+    main:
+      defaultContainerOptions:
+        securityContext:
+          allowPrivilegeEscalation: false
+      containers:
+        main:
+          image:
+            repository: docker.io/valkey/valkey
+            tag: 9.0-alpine@sha256:b4ee67d73e00393e712accc72cfd7003b87d0fcd63f0eba798b23251bfc9c394
+            pullPolicy: IfNotPresent
+  persistence:
+    data:
+      enabled: true
+      size: 1Gi
+      # Optional: Set this to persistentVolumeClaim to keep job queues persistent
+      type: persistentVolumeClaim
+      accessMode: ReadWriteOnce
+      storageClass: longhorn
+
+# Immich components
+
+server:
+  enabled: true
+  defaultPodOptions:
+    securityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - vimes.undernet.antipathy.org
+                  - raziel.undernet.antipathy.org
+  controllers:
+    main:
+      defaultContainerOptions:
+        securityContext:
+          allowPrivilegeEscalation: false
+      containers:
+        main:
+          image:
+            repository: ghcr.io/immich-app/immich-server
+            pullPolicy: IfNotPresent
+  ingress:
+    main:
+      enabled: true
+      annotations:
+        spec.ingressClassName: traefik
+        cert-manager.io/cluster-issuer: letsencrypt-prod
+        traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+      hosts:
+        - host: photos.undernet.antipathy.org
+          paths:
+            - path: "/"
+              service:
+                identifier: main
+      tls:
+        - secretName: photos-tls
+          hosts:
+            - photos.undernet.antipathy.org
+
+machine-learning:
+  enabled: true
+  defaultPodOptions:
+    securityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - vimes.undernet.antipathy.org
+                  - raziel.undernet.antipathy.org
+  controllers:
+    main:
+      defaultContainerOptions:
+        securityContext:
+          allowPrivilegeEscalation: false
+      containers:
+        main:
+          image:
+            repository: ghcr.io/immich-app/immich-machine-learning
+            pullPolicy: IfNotPresent
+          env:
+            TRANSFORMERS_CACHE: /cache
+            HF_XET_CACHE: /cache/huggingface-xet
+            MPLCONFIGDIR: /cache/matplotlib-config
+  persistence:
+    cache:
+      enabled: true
+      size: 10Gi
+      # Optional: Set this to persistentVolumeClaim to avoid downloading the ML models every start.
+      type: emptyDir
+      accessMode: ReadWriteMany
+#      storageClass: longhorn

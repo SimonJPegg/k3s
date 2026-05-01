@@ -1,0 +1,44 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: k3s-rules
+  namespace: monitoring
+spec:
+  groups:
+    - name: k3s.rules
+      rules:
+        - alert: K3SNodeDown
+          expr: kube_node_status_condition{condition="Ready",status="false"} == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "K3S Node Down"
+            description: "Node {{ $labels.node }} is down."
+        
+        - alert: K3SServerDown
+          expr: count(kube_pod_status_ready{namespace="kube-system", pod=~"k3s.*"}) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "K3S Server Down"
+            description: "K3S server is down."
+        
+        - alert: K3SHighCPUUsage
+          expr: rate(container_cpu_usage_seconds_total{container!="POD", container!=""}[1m]) > 0.8
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "K3S High CPU Usage"
+            description: "Container {{ $labels.container }} on node {{ $labels.node }} is using high CPU."
+        
+        - alert: K3SHighMemoryUsage
+          expr: container_memory_usage_bytes{container!="POD", container!=""} / container_spec_memory_limit_bytes > 0.8
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "K3S High Memory Usage"
+            description: "Container {{ $labels.container }} on node {{ $labels.node }} is using high memory."

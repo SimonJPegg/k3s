@@ -1,0 +1,175 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: speedtest
+  namespace: speedtest
+  labels:
+    app: speedtest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: speedtest
+  template:
+    metadata:
+      labels:
+        app: speedtest
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 1000
+      containers:
+        - name: speedtest-db
+          image: mariadb:10
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MARIADB_DATABASE
+              value: speedtest_tracker
+            - name: MARIADB_USER
+              value: speedy
+            - name: MARIADB_PASSWORD
+              value: password
+            - name: MARIADB_RANDOM_ROOT_PASSWORD
+              value: "true"
+          volumeMounts:
+            - name: speedtest-db
+              mountPath: /var/lib/mysql
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - FOWNER
+                - DAC_OVERRIDE
+                - NET_BIND_SERVICE
+                - SETGID
+                - SETUID
+            seccompProfile:
+              type: RuntimeDefault
+        - name: speedtest-app
+          image: lscr.io/linuxserver/speedtest-tracker:latest
+          ports:
+            - name: app
+              containerPort: 80
+          env:
+            - name: PUID
+              value: "1000"
+            - name: GUID
+              value: "1000"
+            - name: DB_CONNECTION
+              value: mysql
+            - name: DB_HOST
+              value: 127.0.0.1
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_DATABASE
+              value: speedtest_tracker
+            - name: DB_USERNAME
+              value: speedy
+            - name: DB_PASSWORD
+              value: password
+            - name: SPEEDTEST_SCHEDULE
+              value: "30 */2 * * *"
+            - name: APP_KEY
+              value: "base64:nCOmxrxsXB1MtvrI1I5LAZ/T4Yx1mmDVI0f7otPpPpY="
+            - name: PUBLIC_DASHBOARD
+              value: "true"
+            - name: SPEEDTEST_SERVERS
+              value: "72004,3778,4604,71403,58482,41075"
+          livenessProbe:
+            httpGet:
+              path: /api/healthcheck
+              port: 80
+              scheme: HTTP
+            periodSeconds: 500
+            successThreshold: 1
+            timeoutSeconds: 120
+            failureThreshold: 10
+          readinessProbe:
+            httpGet:
+              path: /api/healthcheck
+              port: 80
+              scheme: HTTP
+            initialDelaySeconds: 20
+            periodSeconds: 500
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - FOWNER
+                - DAC_OVERRIDE
+                - NET_BIND_SERVICE
+                - SETGID
+                - SETUID
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: speedtest-config
+              mountPath: /config
+            - name: speedtest-web
+              mountPath: /etc/ssl/web
+
+      volumes:
+        - name: speedtest-config
+          persistentVolumeClaim:
+            claimName: speedtest-config
+        - name: speedtest-db
+          persistentVolumeClaim:
+            claimName: speedtest-db
+        - name: speedtest-web
+          persistentVolumeClaim:
+            claimName: speedtest-web
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: speedtest
+  namespace: speedtest
+  labels:
+    app: speedtest
+spec:
+  selector:
+    app: speedtest
+  ports:
+    - port: 80
+      targetPort: 80
+      name: http
+  type: ClusterIP
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: speedtest
+  namespace: speedtest
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: speedtest.undernet.antipathy.org
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: speedtest
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - speedtest.undernet.antipathy.org
+      secretName: speedtest-tls

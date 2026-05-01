@@ -1,0 +1,35 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: coredns-rules
+  namespace: monitoring
+spec:
+  groups:
+    - name: coredns.rules
+      rules:
+        - alert: CoreDNSHighLatency
+          expr: histogram_quantile(0.99, rate(coredns_dns_request_duration_seconds_bucket[5m])) > 10
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CoreDNS High Latency"
+            description: "The 99th percentile of DNS request duration is above 10 seconds."
+        
+        - alert: CoreDNSErrors
+          expr: increase(coredns_dns_response_status_count_total{rcode="SERVFAIL"}[5m]) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "CoreDNS Errors"
+            description: "There are DNS errors in CoreDNS."
+        
+        - alert: CoreDNSRequestsTooHigh
+          expr: rate(coredns_dns_request_count_total[1m]) > 1000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CoreDNS Requests Too High"
+            description: "The number of DNS requests per second is too high."

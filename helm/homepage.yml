@@ -1,0 +1,87 @@
+# Public reference for homepage helm values.
+# Deploy using homepage-private.yml (not committed to git).
+# This file exists so the repo shows the chart structure.
+
+image:
+  repository: ghcr.io/gethomepage/homepage
+  tag: latest
+
+enableRbac: true
+
+serviceAccount:
+  name: homepage
+  create: true
+
+service:
+  main:
+    ports:
+      http:
+        port: 3000
+
+dnsConfig:
+  nameservers:
+    - REDACTED
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+  runAsUser: 65534
+  runAsGroup: 65533
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - CHOWN
+      - FOWNER
+      - SETGID
+      - SETUID
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+  runAsUser: 65534
+  runAsGroup: 65533
+
+controller:
+  strategy: RollingUpdate
+  rollingUpdate:
+    maxSurge: 25%
+    maxUnavailable: 25%
+
+ingress:
+  main:
+    enabled: true
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    ingressClassName: "traefik"
+    hosts:
+      - host: home.undernet.antipathy.org
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: homepage-tls
+        hosts:
+          - home.undernet.antipathy.org
+
+config:
+  # Full bookmarks, services, widgets, and settings are in homepage-private.yml.
+  # Sensitive values: weatherapi key, internal IPs in siteMonitor fields.
+  settings:
+    title: Undernet
+    theme: dark
+    providers:
+      weatherapi: REDACTED
+
+persistence:
+  logs:
+    enabled: true
+    type: emptyDir
+    mountPath: /app/config/logs
+
+env:
+  - name: HOMEPAGE_ALLOWED_HOSTS
+    value: home.undernet.antipathy.org

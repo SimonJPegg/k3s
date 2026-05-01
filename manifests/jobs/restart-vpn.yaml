@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: restart-deployment-sa
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-restart-role
+  namespace: torrents  # Namespace of the deployment
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs:
+      - get
+      - update
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployment-restart-binding
+  namespace: torrents  # Namespace of the deployment
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deployment-restart-role
+subjects:
+  - kind: ServiceAccount
+    name: restart-deployment-sa
+    namespace: default  # Namespace of the ServiceAccount
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: restart-vpn
+  namespace: default
+spec:
+  schedule: "0 0/6 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          securityContext:
+            fsGroup: 2000
+          containers:
+            - name: restart-deployment
+              image: bitnami/kubectl:latest
+              command:
+                - /bin/sh
+                - -c
+                - kubectl rollout restart deployment vpn-torrents -n torrents
+              securityContext:
+                allowPrivilegeEscalation: false  
+                runAsNonRoot: true               
+                runAsUser: 1000
+                runAsGroup: 1000
+                capabilities:
+                  drop:
+                    - ALL                       
+                seccompProfile:
+                  type: RuntimeDefault       
+          restartPolicy: OnFailure
+          serviceAccountName: restart-deployment-sa

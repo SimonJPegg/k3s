@@ -1,0 +1,79 @@
+#
+# IMPORTANT NOTE
+#
+# This chart inherits from our common library chart. You can check the default values/options here:
+# https://github.com/k8s-at-home/library-charts/tree/main/charts/stable/common/values.yaml
+#
+
+env:
+  TZ: UTC
+service:
+  main:
+    enabled: true
+    primary: true
+    type: ClusterIP
+    externalTrafficPolicy: Local
+    ports:
+      # -- HTTP port for the web interface
+      http:
+        enabled: true
+        port: 80
+        targetPort: 5380
+        protocol: TCP
+      # -- HTTPS port for the web interface
+      https:
+        enabled: false
+        port: 443
+        targetPort: 53443
+      # -- UDP port for standard DNS queries
+      dns-udp:
+        enabled: false
+        port: 53
+        protocol: UDP
+      # -- TCP port for standard DNS queries and zone transfers
+      dns-tcp:
+        enabled: false
+        port: 53
+        protocol: TCP
+      # -- UDP port for DHCP services
+      dhcp:
+        enabled: false
+        port: 67
+        protocol: UDP
+      # -- TCP port for DNS-over-TLS (DoT)
+      dot:
+        enabled: false
+        port: 853
+        protocol: TCP
+      # -- TCP port for DNS-over-HTTPS (DoH) reverse proxy
+      doh-reverse:
+        enabled: false
+        port: 8053
+        protocol: TCP
+
+ingress:
+  # -- Enable and configure ingress settings for the chart.
+  # For more details, see the [common library chart documentation](https://github.com/k8s-at-home/library-charts/blob/main/charts/stable/common/README.md).
+  main:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+    hosts:
+      - host: testdns.undernet.antipathy.org
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - hosts:
+          - testdns.undernet.antipathy.org
+        secretName: testdns-tls
+
+# -- Configure persistence settings for the chart.
+# @default -- See values.yaml
+persistence:
+  config:
+    enabled: true
+    type: pvc
+    mountPath: /etc/dns

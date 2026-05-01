@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: traefik-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring  # Ensure this matches your Helm release name
+spec:
+  jobLabel: app.kubernetes.io/name
+  namespaceSelector:
+    matchNames:
+    - kube-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  podMetricsEndpoints:
+  - port: metrics  # In K3s, the Traefik container port 9100 is named 'metrics'
+    path: /metrics
+    interval: 30s
