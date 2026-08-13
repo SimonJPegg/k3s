@@ -62,7 +62,7 @@ singleBinary:
   extraEnv:
     # Keep a little bit lower than memory limits
     - name: GOMEMLIMIT
-      value: 3750MiB
+      value: 1750MiB
 
 chunksCache:
   # default is 500MB, with limited memory keep this smaller
@@ -73,6 +73,12 @@ minio:
   enabled: true
   size: 10Gi
   storageClass: standard
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
 
 # Zero out replica counts of other deployment modes
 backend:
