@@ -1,0 +1,152 @@
+replicaCount: 1
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  host: sluice.undernet.antipathy.org
+  annotations:
+    spec.ingressClassName: traefik
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+  tls:
+    secretName: sluice-tls
+
+resources:
+  requests:
+    cpu: 1000m
+    memory: 512Mi
+  limits:
+    cpu: 4000m
+    memory: 4096Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health/ready
+    port: http
+  initialDelaySeconds: 15
+  periodSeconds: 5
+
+auth:
+  enabled: true
+  # -- Name of an existing Kubernetes Secret containing the API key
+  # The secret must have a key named `api-key`
+  existingSecret: "sluice-api-key"
+
+# -- Rate limit configuration
+rateLimiting:
+  maxIdentifierLength: 256
+  maxConcurrentRequests: 100
+  # -- Circuit breaker configuration
+  circuitBreaker:
+    # -- Enable circuit breaker on the counter store
+    enabled: false
+    # -- Number of consecutive failures before the circuit opens
+    errorThreshold: 5
+    # -- Time in milliseconds before a half-open probe is attempted
+    timeoutMs: 30000
+
+# -- Policies to load (each key becomes a YAML file in the ConfigMap)
+policies:
+  examples.yaml: |
+    policies:
+      - id: fixed-window-example
+        limit: 100
+        window: "PT1M"
+        algorithmType: fixed_window
+        failType: open
+
+      - id: sliding-window-counter-example
+        limit: 100000
+        window: "PT1M"
+        algorithmType: sliding_window_counter
+        failType: open
+
+      - id: sliding-window-log-example
+        limit: 100000
+        window: "PT5M"
+        algorithmType: sliding_window_log
+        failType: closed
+
+      - id: token-bucket-example
+        limit: 100000
+        window: "PT1S"
+        algorithmType: token_bucket
+        failType: open
+
+# -- Redis configuration
+redis:
+  # -- Enable bundled Redis deployment
+  enabled: true
+  # -- Redis image
+  image: redis:8-alpine
+  # -- Redis port
+  port: 6379
+  # -- Pod-level security context for Redis
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  # -- Container-level security context for Redis
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  # -- Redis resource limits
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+# -- Prometheus ServiceMonitor
+serviceMonitor:
+  # -- Enable ServiceMonitor (requires prometheus-operator CRDs)
+  enabled: true
+  # -- Scrape interval
+  interval: 60s
+  # -- Additional labels for ServiceMonitor discovery
+  labels: {}
+
+# -- Grafana dashboard ConfigMap
+grafanaDashboard:
+  # -- Enable Grafana dashboard auto-discovery via sidecar
+  enabled: true
+  # -- Namespace to deploy the dashboard ConfigMap (where Grafana lives)
+  namespace: monitoring
