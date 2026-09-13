@@ -9,7 +9,7 @@ controllers:
     containers:
       main:
         image:
-          tag: v2.7.2
+          tag: v3.2.0
         env:
           REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
           IMMICH_MACHINE_LEARNING_URL: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
@@ -75,7 +75,6 @@ valkey:
                 operator: In
                 values:
                   - vimes.undernet.antipathy.org
-                  - raziel.undernet.antipathy.org
   controllers:
     main:
       defaultContainerOptions:
@@ -113,7 +112,6 @@ server:
                 operator: In
                 values:
                   - vimes.undernet.antipathy.org
-                  - raziel.undernet.antipathy.org
   controllers:
     main:
       defaultContainerOptions:
@@ -157,7 +155,6 @@ machine-learning:
                 operator: In
                 values:
                   - vimes.undernet.antipathy.org
-                  - raziel.undernet.antipathy.org
   controllers:
     main:
       defaultContainerOptions:
@@ -175,8 +172,5 @@ machine-learning:
   persistence:
     cache:
       enabled: true
-      size: 10Gi
-      # Optional: Set this to persistentVolumeClaim to avoid downloading the ML models every start.
+      # emptyDir cache: ML models re-download on pod restart.
       type: emptyDir
-      accessMode: ReadWriteMany
-#      storageClass: longhorn

@@ -7,7 +7,7 @@ Home cluster. k3s on bare metal, Longhorn for storage, Traefik for ingress.
 | Service                | Purpose                                    |
 |------------------------|--------------------------------------------|
 | Pi-hole + Cloudflared  | DNS ad-blocking, local DNS, DoH upstream   |
-| Immich + CloudNativePG | Photo management, Postgres with pgvecto.rs |
+| Immich + CloudNativePG | Photo management, Postgres with VectorChord |
 | Prometheus + Grafana   | Monitoring and dashboards                  |
 | Loki + Alloy           | Log aggregation                            |
 | Alertmanager           | Alerts to Discord                          |

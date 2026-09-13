@@ -1,6 +1,6 @@
 cluster:
   name: immich-cluster
-  imageName: ghcr.io/tensorchord/cloudnative-pgvecto.rs:16.5-v0.3.0@sha256:be3f025d79aa1b747817f478e07e71be43236e14d00d8a9eb3914146245035ba
+  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.15@sha256:f5a17fa05faf25e81304ee95e9f920d8ae077ac4a4ef0a1251e09c7197cbb236
   instances: 1 
   
   storage:
@@ -11,19 +11,20 @@ cluster:
   # CNPG will automatically create a secret called: immich-cluster-app
   # which contains the password for the 'immich' user.
   
+  # NOTE: postInitApplicationSQL only runs on FIRST cluster bootstrap. The existing
+  # volume was bootstrapped in 2026-03, so these statements do NOT run on upgrade.
+  # They are kept accurate so a from-scratch rebuild reproduces the VectorChord setup.
   initdb:
     database: immich
     owner: immich
     postInitApplicationSQL:
-      - CREATE EXTENSION IF NOT EXISTS "vectors" CASCADE;
+      - CREATE EXTENSION IF NOT EXISTS "vchord" CASCADE;
       - CREATE EXTENSION IF NOT EXISTS "cube" CASCADE;
       - CREATE EXTENSION IF NOT EXISTS "earthdistance" CASCADE;
-      - GRANT ALL ON SCHEMA vectors TO immich;
-      - ALTER DATABASE immich SET search_path TO '"$user"', public, vectors; 
 
   postgresql:
     shared_preload_libraries:
-      - "vectors.so"
+      - "vchord.so"
     parameters:      
       max_connections: "300" 
       shared_buffers: "1GB" 
@@ -37,4 +38,3 @@ pod:
           operator: In
           values:
             - vimes.undernet.antipathy.org
-            - raziel.undernet.antipathy.org
