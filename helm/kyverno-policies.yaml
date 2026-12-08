@@ -176,6 +176,8 @@
 
 
 
+policyType: ClusterPolicy
+
 # For more info https://kyverno.io/policies/pod-security.
 podSecurityStandard: restricted
 podSecuritySeverity: high

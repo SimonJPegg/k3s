@@ -33,6 +33,8 @@ loki:
         alertmanager_url: http://monitoring-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093
 
 gateway:
+  deploymentStrategy:
+    type: Recreate
   ingress:
     enabled: true
     ingressClassName: traefik
@@ -68,7 +70,8 @@ chunksCache:
   # default is 500MB, with limited memory keep this smaller
   writebackSizeLimit: 10MB
 
-# Enable minio for storage
+# MinIO subchart is deprecated and removed in chart 20.0.0; migrate storage before going past 19.x.
+ignoreMinioDeprecation: true
 minio:
   enabled: true
   size: 10Gi

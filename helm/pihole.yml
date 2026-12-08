@@ -3,7 +3,7 @@
 #   helm upgrade pihole ./charts/pihole -f helm/pihole.yml -f helm/pihole-private.yml -n dns
 
 image:
-  tag: "2026.07.2"
+  tag: "2026.11.0"
 
 affinity:
   nodeAffinity:
@@ -67,6 +67,12 @@ doh:
   port: 5053
   serverNames:
     - "cloudflare-family"
+  # Cloudflare Family returns 0.0.0.0 for any host containing "nsfw", which breaks the
+  # oisd nsfw blocklist downloads. Gravity's fallback queries dnscrypt directly, so the
+  # exception has to live here rather than in dnsmasq.
+  forwardingRules:
+    - domain: oisd.nl
+      servers: ["1.1.1.1", "1.0.0.1"]
 
 podMonitor:
   enabled: true
