@@ -13,6 +13,8 @@ controllers:
         env:
           REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
           IMMICH_MACHINE_LEARNING_URL: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
+          # v3.4.2 defaults the metrics host to "::"
+          IMMICH_HOST: "0.0.0.0"
           DB_HOSTNAME:
             valueFrom:
               secretKeyRef:
