@@ -53,10 +53,9 @@ spec:
             httpGet:
               path: /ready
               port: 2000
-            # /ready fails whenever every tunnel connection is down. QUIC to the edge drops
-            # for a few seconds now and then, and cloudflared reconnects by itself, so give
-            # it 30s (3 x 10s) before the kubelet kills it. It was 1, which restarted the pod
-            # on every blip (43 restarts).
             failureThreshold: 3
             initialDelaySeconds: 10
             periodSeconds: 10
+          resources:
+            requests:
+              memory: 64Mi

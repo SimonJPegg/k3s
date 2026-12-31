@@ -7,6 +7,10 @@ cluster:
     size: 50Gi 
     storageClass: "longhorn" 
 
+  resources:
+    requests:
+      memory: 1Gi
+
   # We removed the 'roles' section because 'initdb' handles the owner.
   # CNPG will automatically create a secret called: immich-cluster-app
   # which contains the password for the 'immich' user.

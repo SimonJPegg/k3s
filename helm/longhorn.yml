@@ -38,6 +38,9 @@ longhornManager:
   log:
     # -- Format of Longhorn Manager logs. (Options: "plain", "json")
     format: json
+  resources:
+    requests:
+      memory: 384Mi
 
 ingress:
   enabled: true

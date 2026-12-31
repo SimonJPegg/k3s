@@ -14,7 +14,7 @@ ingress:
 resources:
   requests:
     cpu: 1000m
-    memory: 512Mi
+    memory: 256Mi
   limits:
     cpu: 4000m
     memory: 4096Mi
@@ -130,7 +130,7 @@ redis:
   resources:
     requests:
       cpu: 200m
-      memory: 256Mi
+      memory: 64Mi
     limits:
       cpu: 1000m
       memory: 512Mi

@@ -229,6 +229,9 @@ server:
           image:
             repository: ghcr.io/immich-app/immich-server
             pullPolicy: IfNotPresent
+          resources:
+            requests:
+              memory: 1536Mi
   ingress:
     main:
       enabled: true

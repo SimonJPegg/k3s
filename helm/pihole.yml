@@ -5,6 +5,10 @@
 image:
   tag: "2026.11.0"
 
+resources:
+  requests:
+    memory: 256Mi
+
 affinity:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
@@ -65,6 +69,9 @@ doh:
     tag: "2.1.5"
     pullPolicy: IfNotPresent
   port: 5053
+  resources:
+    requests:
+      memory: 32Mi
   serverNames:
     - "cloudflare-family"
   # Cloudflare Family returns 0.0.0.0 for any host containing "nsfw", which breaks the
