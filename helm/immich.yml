@@ -9,7 +9,7 @@ controllers:
     containers:
       main:
         image:
-          tag: v3.4.2
+          tag: v4.0.1
         env:
           REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
           IMMICH_MACHINE_LEARNING_URL: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
@@ -226,6 +226,7 @@ server:
                   - vimes.undernet.antipathy.org
   controllers:
     main:
+      strategy: Recreate
       defaultContainerOptions:
         securityContext:
           allowPrivilegeEscalation: false
@@ -286,9 +287,11 @@ machine-learning:
             MPLCONFIGDIR: /cache/matplotlib-config
           resources:
             requests:
-              memory: 1Gi
+              memory: 512Mi
   persistence:
     cache:
       enabled: true
-      # emptyDir cache: ML models re-download on pod restart.
-      type: emptyDir
+      type: persistentVolumeClaim
+      accessMode: ReadWriteOnce
+      size: 10Gi
+      storageClass: longhorn

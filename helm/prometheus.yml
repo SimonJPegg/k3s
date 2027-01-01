@@ -102,7 +102,7 @@ prometheus:
     # settle lower; revisit once a few days of post-change data exist.
     resources:
       requests:
-        memory: 1Gi
+        memory: 1280Mi
     storageSpec:
       volumeClaimTemplate:
         spec:
