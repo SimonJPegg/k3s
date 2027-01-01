@@ -1,4 +1,6 @@
 loki:
+  storage:
+    type: filesystem
   analytics:
     reporting_enabled: false
   auth_enabled: false
@@ -8,14 +10,14 @@ loki:
     # Without this the compactor never deletes, so retention_period above is ignored.
     retention_enabled: true
     # Required whenever retention_enabled is true.
-    delete_request_store: s3
+    delete_request_store: filesystem
   commonConfig:
     replication_factor: 1
   schemaConfig:
     configs:
       - from: 2024-04-01
         store: tsdb
-        object_store: s3
+        object_store: filesystem
         schema: v13
         index:
           prefix: loki_index_
@@ -39,6 +41,11 @@ loki:
 gateway:
   deploymentStrategy:
     type: Recreate
+  resources:
+    requests:
+      memory: 32Mi
+    limits:
+      memory: 64Mi
   ingress:
     enabled: true
     ingressClassName: traefik
@@ -58,6 +65,11 @@ gateway:
 deploymentMode: SingleBinary
 singleBinary:
   replicas: 1
+  persistence:
+    enabled: false
+    dataVolumeParameters:
+      persistentVolumeClaim:
+        claimName: loki-data
   resources:
     limits:
       cpu: 2
@@ -70,6 +82,20 @@ singleBinary:
     - name: GOMEMLIMIT
       value: 1750MiB
 
+lokiCanary:
+  resources:
+    requests:
+      memory: 48Mi
+    limits:
+      memory: 128Mi
+
+sidecar:
+  resources:
+    requests:
+      memory: 96Mi
+    limits:
+      memory: 192Mi
+
 chunksCache:
   writebackSizeLimit: 10MB
   allocatedMemory: 256
@@ -77,19 +103,6 @@ chunksCache:
 resultsCache:
   # Chart default 1024MB (1.2Gi request); peak use ~12Mi over 14d.
   allocatedMemory: 64
-
-# MinIO subchart is deprecated and removed in chart 20.0.0; migrate storage before going past 19.x.
-ignoreMinioDeprecation: true
-minio:
-  enabled: true
-  persistence:
-    size: 5Gi
-  resources:
-    requests:
-      cpu: 100m
-      memory: 512Mi
-    limits:
-      memory: 1Gi
 
 # Zero out replica counts of other deployment modes
 backend:

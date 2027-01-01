@@ -36,6 +36,11 @@ spec:
               value: password
             - name: MARIADB_RANDOM_ROOT_PASSWORD
               value: "true"
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 512Mi
           volumeMounts:
             - name: speedtest-db
               mountPath: /var/lib/mysql
@@ -102,6 +107,11 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 3
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: false

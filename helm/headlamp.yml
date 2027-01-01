@@ -15,12 +15,25 @@ ingress:
        - k8s.undernet.antipathy.org
 
 
+resources:
+  requests:
+    cpu: 10m
+    memory: 96Mi
+  limits:
+    memory: 256Mi
+
 config:
   inClusterContextName: "undernet"
   enableHelm: true
 
 pluginsManager:
   enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 160Mi
+    limits:
+      memory: 384Mi
   configContent: |
     plugins:
       - name: cert-manager

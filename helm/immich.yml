@@ -193,6 +193,11 @@ valkey:
             repository: docker.io/valkey/valkey
             tag: 9.0-alpine@sha256:b4ee67d73e00393e712accc72cfd7003b87d0fcd63f0eba798b23251bfc9c394
             pullPolicy: IfNotPresent
+          resources:
+            requests:
+              memory: 64Mi
+            limits:
+              memory: 256Mi
   persistence:
     data:
       enabled: true
@@ -231,7 +236,7 @@ server:
             pullPolicy: IfNotPresent
           resources:
             requests:
-              memory: 1536Mi
+              memory: 2Gi
   ingress:
     main:
       enabled: true
@@ -279,6 +284,9 @@ machine-learning:
             TRANSFORMERS_CACHE: /cache
             HF_XET_CACHE: /cache/huggingface-xet
             MPLCONFIGDIR: /cache/matplotlib-config
+          resources:
+            requests:
+              memory: 1Gi
   persistence:
     cache:
       enabled: true

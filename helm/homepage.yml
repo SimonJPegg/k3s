@@ -6,6 +6,12 @@ image:
   repository: ghcr.io/gethomepage/homepage
   tag: latest
 
+resources:
+  requests:
+    memory: 192Mi
+  limits:
+    memory: 384Mi
+
 enableRbac: true
 
 serviceAccount:

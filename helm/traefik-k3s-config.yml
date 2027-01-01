@@ -21,7 +21,7 @@ spec:
         enabled: true
     resources:
       requests:
-        memory: 128Mi
+        memory: 192Mi
     additionalArguments:
       # Disable responding timeouts on both entrypoints so large uploads
       # (e.g. >1GB videos to Immich over HTTPS) are not cut off mid-transfer,

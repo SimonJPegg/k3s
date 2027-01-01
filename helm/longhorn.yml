@@ -40,7 +40,7 @@ longhornManager:
     format: json
   resources:
     requests:
-      memory: 384Mi
+      memory: 512Mi
 
 ingress:
   enabled: true
